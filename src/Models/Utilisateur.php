@@ -5,24 +5,13 @@ declare(strict_types=1);
 namespace MabDJULU\Modules\Messagerie\Models;
 
 use App\Perso\MyQueryPerso3;
-use App\Perso\SQLPerso;
+use App\Models\BaseModels;
 
 /**
  * Comptes utilisateurs visibles par la messagerie (table users du framework).
  */
-final class Utilisateur
+final class Utilisateur extends BaseModels
 {
-    private \PDO $pdo;
-
-    public function __construct(?\PDO $pdo = null)
-    {
-        $pdo ??= SQLPerso::sqlite3();
-        if (!$pdo instanceof \PDO) {
-            throw new \RuntimeException('Connexion SQLite indisponible.');
-        }
-        $this->pdo = $pdo;
-    }
-
     /**
      * Utilisateurs actifs, par nom (sauf l'identifiant exclu).
      *
@@ -36,7 +25,7 @@ final class Utilisateur
                 ->from('users')
                 ->where(['validite' => 'Y'])
                 ->orderBy(['username' => 'ASC'])
-                ->lancer($this->pdo, 'ALL');
+                ->lancer($this->pdo_gle, 'ALL');
         } catch (\Throwable) {
             return [];
         }
@@ -66,7 +55,7 @@ final class Utilisateur
                 ->from('users')
                 ->where(['id' => $id])
                 ->and(['validite' => 'Y'])
-                ->lancer($this->pdo, 'ROW');
+                ->lancer($this->pdo_gle, 'ROW');
         } catch (\Throwable) {
             return null;
         }

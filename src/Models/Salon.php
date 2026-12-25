@@ -5,26 +5,15 @@ declare(strict_types=1);
 namespace MabDJULU\Modules\Messagerie\Models;
 
 use App\Perso\MyQueryPerso3;
-use App\Perso\SQLPerso;
+use App\Models\BaseModels;
 
 /**
  * Salons du module Messagerie : canaux publics, groupes privés, messages directs.
  *
  * Query Builder MabDJULU : aucune valeur interpolée dans le SQL.
  */
-final class Salon
+final class Salon extends BaseModels
 {
-    private \PDO $pdo;
-
-    public function __construct(?\PDO $pdo = null)
-    {
-        $pdo ??= SQLPerso::sqlite3();
-        if (!$pdo instanceof \PDO) {
-            throw new \RuntimeException('Connexion SQLite indisponible.');
-        }
-        $this->pdo = $pdo;
-    }
-
     /**
      * Salons visibles par l'utilisateur : canaux publics + salons dont il est membre.
      *
@@ -37,7 +26,7 @@ final class Salon
                 LEFT JOIN messagerie_membres m ON m.salon_id = s.id AND m.user_id = ?
                 WHERE s.type = 'public' OR m.user_id IS NOT NULL
                 ORDER BY CASE s.type WHEN 'public' THEN 0 WHEN 'prive' THEN 1 ELSE 2 END, s.nom COLLATE NOCASE";
-        $stmt = (new MyQueryPerso3())->sqlLibre($this->pdo, $sql, [$userId]);
+        $stmt = (new MyQueryPerso3())->sqlLibre($this->pdo_gle, $sql, [$userId]);
         if (!$stmt instanceof \PDOStatement) {
             return [];
         }
@@ -65,7 +54,7 @@ final class Salon
     {
         $sql = 'SELECT COUNT(*) FROM messagerie_messages
                 WHERE salon_id = ? AND id > ? AND user_id <> ?';
-        $stmt = (new MyQueryPerso3())->sqlLibre($this->pdo, $sql, [$salonId, $dernierLu, $userId]);
+        $stmt = (new MyQueryPerso3())->sqlLibre($this->pdo_gle, $sql, [$salonId, $dernierLu, $userId]);
         if (!$stmt instanceof \PDOStatement) {
             return 0;
         }
@@ -88,7 +77,7 @@ final class Salon
                 INNER JOIN users u ON u.id = m.user_id
                 WHERE m.salon_id = ? AND m.user_id <> ?
                 LIMIT 1';
-        $stmt = (new MyQueryPerso3())->sqlLibre($this->pdo, $sql, [(int) ($salon['id'] ?? 0), $userId]);
+        $stmt = (new MyQueryPerso3())->sqlLibre($this->pdo_gle, $sql, [(int) ($salon['id'] ?? 0), $userId]);
         if ($stmt instanceof \PDOStatement) {
             $nom = $stmt->fetchColumn();
             if (is_string($nom) && $nom !== '') {
@@ -107,7 +96,7 @@ final class Salon
                 ->select()
                 ->from('messagerie_salons')
                 ->where(['id' => $id])
-                ->lancer($this->pdo, 'ROW');
+                ->lancer($this->pdo_gle, 'ROW');
         } catch (\Throwable) {
             return null;
         }
@@ -123,7 +112,7 @@ final class Salon
                 ->from('messagerie_membres')
                 ->where(['salon_id' => $salonId])
                 ->and(['user_id' => $userId])
-                ->lancer($this->pdo, 'ROW');
+                ->lancer($this->pdo_gle, 'ROW');
         } catch (\Throwable) {
             return false;
         }
@@ -147,7 +136,7 @@ final class Salon
                     'role' => $role,
                     'dernier_lu' => 0,
                 ])
-                ->lancer($this->pdo, 'BOOL');
+                ->lancer($this->pdo_gle, 'BOOL');
         } catch (\Throwable) {
             return false;
         }
@@ -160,7 +149,7 @@ final class Salon
                 ->delete('messagerie_membres')
                 ->where(['salon_id' => $salonId])
                 ->and(['user_id' => $userId])
-                ->lancer($this->pdo, 'BOOL');
+                ->lancer($this->pdo_gle, 'BOOL');
         } catch (\Throwable) {
             return false;
         }
@@ -173,7 +162,7 @@ final class Salon
                 ->update('messagerie_membres', ['dernier_lu' => max(0, $dernierMessageId)])
                 ->where(['salon_id' => $salonId])
                 ->and(['user_id' => $userId])
-                ->lancer($this->pdo, 'BOOL');
+                ->lancer($this->pdo_gle, 'BOOL');
         } catch (\Throwable) {
             // La lecture est indicative : ne bloque pas l'affichage du salon.
         }
@@ -191,7 +180,7 @@ final class Salon
                 INNER JOIN users u ON u.id = m.user_id
                 WHERE m.salon_id = ?
                 ORDER BY CASE m.role WHEN 'proprietaire' THEN 0 ELSE 1 END, u.username COLLATE NOCASE";
-        $stmt = (new MyQueryPerso3())->sqlLibre($this->pdo, $sql, [$salonId]);
+        $stmt = (new MyQueryPerso3())->sqlLibre($this->pdo_gle, $sql, [$salonId]);
         if (!$stmt instanceof \PDOStatement) {
             return [];
         }
@@ -214,11 +203,11 @@ final class Salon
                 'description' => mb_substr($description, 0, 255),
                 'cree_par' => $createur,
             ])
-            ->lancer($this->pdo, 'BOOL');
+            ->lancer($this->pdo_gle, 'BOOL');
         if (!$ok) {
             return 0;
         }
-        $id = (int) $this->pdo->lastInsertId();
+        $id = (int) $this->pdo_gle->lastInsertId();
         if ($id <= 0) {
             return 0;
         }
@@ -245,7 +234,7 @@ final class Salon
                 INNER JOIN messagerie_membres m2 ON m2.salon_id = s.id AND m2.user_id = ?
                 WHERE s.type = 'direct'
                 LIMIT 1";
-        $stmt = (new MyQueryPerso3())->sqlLibre($this->pdo, $sql, [$userA, $userB]);
+        $stmt = (new MyQueryPerso3())->sqlLibre($this->pdo_gle, $sql, [$userA, $userB]);
         if ($stmt instanceof \PDOStatement) {
             $existant = (int) $stmt->fetchColumn();
             if ($existant > 0) {
@@ -262,7 +251,7 @@ final class Salon
     public function assurerGeneral(int $userId): int
     {
         $stmt = (new MyQueryPerso3())->sqlLibre(
-            $this->pdo,
+            $this->pdo_gle,
             "SELECT id FROM messagerie_salons WHERE type = 'public' ORDER BY id ASC LIMIT 1"
         );
         $id = 0;

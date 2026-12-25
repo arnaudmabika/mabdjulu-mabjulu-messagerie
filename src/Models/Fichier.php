@@ -5,26 +5,15 @@ declare(strict_types=1);
 namespace MabDJULU\Modules\Messagerie\Models;
 
 use App\Perso\MyQueryPerso3;
-use App\Perso\SQLPerso;
+use App\Models\BaseModels;
 
 /**
  * Pièces jointes des messages du module Messagerie.
  *
  * Query Builder MabDJULU : aucune valeur interpolée dans le SQL.
  */
-final class Fichier
+final class Fichier extends BaseModels
 {
-    private \PDO $pdo;
-
-    public function __construct(?\PDO $pdo = null)
-    {
-        $pdo ??= SQLPerso::sqlite3();
-        if (!$pdo instanceof \PDO) {
-            throw new \RuntimeException('Connexion SQLite indisponible.');
-        }
-        $this->pdo = $pdo;
-    }
-
     /**
      * Fichiers groupés par identifiant de message.
      *
@@ -46,7 +35,7 @@ final class Fichier
                 ->from('messagerie_fichiers')
                 ->whereIn('message_id', $ids)
                 ->orderBy(['id' => 'ASC'])
-                ->lancer($this->pdo, 'ALL');
+                ->lancer($this->pdo_gle, 'ALL');
         } catch (\Throwable) {
             return [];
         }
@@ -78,7 +67,7 @@ final class Fichier
                     'type_mime' => mb_substr($typeMime, 0, 120),
                     'taille' => max(0, $taille),
                 ])
-                ->lancer($this->pdo, 'BOOL');
+                ->lancer($this->pdo_gle, 'BOOL');
         } catch (\Throwable) {
             return false;
         }
@@ -92,7 +81,7 @@ final class Fichier
                 ->select()
                 ->from('messagerie_fichiers')
                 ->where(['id' => $id])
-                ->lancer($this->pdo, 'ROW');
+                ->lancer($this->pdo_gle, 'ROW');
         } catch (\Throwable) {
             return null;
         }
@@ -112,7 +101,7 @@ final class Fichier
                 ->select()
                 ->from('messagerie_fichiers')
                 ->where(['message_id' => $messageId])
-                ->lancer($this->pdo, 'ALL');
+                ->lancer($this->pdo_gle, 'ALL');
         } catch (\Throwable) {
             return [];
         }
@@ -126,7 +115,7 @@ final class Fichier
             return (bool) (new MyQueryPerso3())
                 ->delete('messagerie_fichiers')
                 ->where(['id' => $id])
-                ->lancer($this->pdo, 'BOOL');
+                ->lancer($this->pdo_gle, 'BOOL');
         } catch (\Throwable) {
             return false;
         }

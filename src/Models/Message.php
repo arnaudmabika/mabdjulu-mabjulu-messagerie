@@ -5,26 +5,15 @@ declare(strict_types=1);
 namespace MabDJULU\Modules\Messagerie\Models;
 
 use App\Perso\MyQueryPerso3;
-use App\Perso\SQLPerso;
+use App\Models\BaseModels;
 
 /**
  * Accès aux messages du module Messagerie.
  *
  * Query Builder MabDJULU : aucune valeur interpolée dans le SQL.
  */
-final class Message
+final class Message extends BaseModels
 {
-    private \PDO $pdo;
-
-    public function __construct(?\PDO $pdo = null)
-    {
-        $pdo ??= SQLPerso::sqlite3();
-        if (!$pdo instanceof \PDO) {
-            throw new \RuntimeException('Connexion SQLite indisponible.');
-        }
-        $this->pdo = $pdo;
-    }
-
     /**
      * Derniers messages d'un salon, dans l'ordre chronologique.
      *
@@ -40,7 +29,7 @@ final class Message
                 ->where(['salon_id' => $salonId])
                 ->orderBy(['id' => 'DESC'])
                 ->limit($limite)
-                ->lancer($this->pdo, 'ALL');
+                ->lancer($this->pdo_gle, 'ALL');
             if (!is_array($res)) {
                 return [];
             }
@@ -64,9 +53,9 @@ final class Message
                     'type' => in_array($type, ['texte', 'sticker', 'fichier'], true) ? $type : 'texte',
                     'sticker' => mb_substr($sticker, 0, 40),
                 ])
-                ->lancer($this->pdo, 'BOOL');
+                ->lancer($this->pdo_gle, 'BOOL');
 
-            return $ok ? (int) $this->pdo->lastInsertId() : 0;
+            return $ok ? (int) $this->pdo_gle->lastInsertId() : 0;
         } catch (\Throwable) {
             return 0;
         }
@@ -80,7 +69,7 @@ final class Message
                 ->select()
                 ->from('messagerie_messages')
                 ->where(['id' => $id])
-                ->lancer($this->pdo, 'ROW');
+                ->lancer($this->pdo_gle, 'ROW');
         } catch (\Throwable) {
             return null;
         }
@@ -94,7 +83,7 @@ final class Message
             return (bool) (new MyQueryPerso3())
                 ->delete('messagerie_messages')
                 ->where(['id' => $id])
-                ->lancer($this->pdo, 'BOOL');
+                ->lancer($this->pdo_gle, 'BOOL');
         } catch (\Throwable) {
             return false;
         }
